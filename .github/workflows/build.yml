@@ -1,0 +1,78 @@
+name: LocalShare desktop release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-installer:
+    name: Windows x64 installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+      - name: Install Inno Setup 7
+        shell: powershell
+        run: choco install innosetup --no-progress -y
+      - name: Build LocalShare-Setup.exe with offline WebView2
+        shell: powershell
+        env:
+          WEBVIEW2_STANDALONE_URL: ${{ vars.WEBVIEW2_STANDALONE_URL }}
+        run: .\build_windows_release.ps1 -WebView2StandaloneUrl "$env:WEBVIEW2_STANDALONE_URL" -SkipTests
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocalShare-Windows-x64-Installer
+          path: dist/installer/LocalShare-Setup.exe
+          if-no-files-found: error
+
+  ubuntu-deb:
+    name: Ubuntu 24.04 x64 Debian package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GTK and WebKit development/runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3.12 python3.12-venv python3-gi python3-gi-cairo \
+            gcc pkg-config libcairo2-dev libgirepository1.0-dev gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+      - name: Create build environment and install Python dependencies
+        run: |
+          python3.12 -m venv --system-site-packages .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt pyinstaller
+      - name: Build Linux executable
+        run: .venv/bin/python build_executable.py
+      - name: Build Debian package
+        run: bash ./build_linux_deb.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalShare-Ubuntu-24.04-Deb
+          path: dist/localshare_1.0.0_amd64.deb
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release assets
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows-installer, ubuntu-deb]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: LocalShare-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release-assets/* --generate-notes
