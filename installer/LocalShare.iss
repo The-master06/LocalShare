@@ -2,7 +2,15 @@
 #define MyAppVersion "1.0.0"
 #define MyAppPublisher "LocalShare"
 #define MyAppExeName "LocalShare.exe"
-#define WebViewStandalone "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+#ifdef OnlineSetup
+#define WebViewInstaller "MicrosoftEdgeWebView2Setup.exe"
+#define SetupOutputFilename "LocalShare-Setup-Online"
+#define WebViewInstallHelp "Check the internet connection and try again."
+#else
+#define WebViewInstaller "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+#define SetupOutputFilename "LocalShare-Setup"
+#define WebViewInstallHelp "Restart Windows if requested, then run LocalShare Setup again."
+#endif
 
 [Setup]
 AppId={{A52CB9C1-2E7F-4B2E-92D5-100A5A4E1001}
@@ -13,7 +21,7 @@ DefaultDirName={autopf}\LocalShare
 DefaultGroupName=LocalShare
 DisableProgramGroupPage=yes
 OutputDir=..\dist\installer
-OutputBaseFilename=LocalShare-Setup
+OutputBaseFilename={#SetupOutputFilename}
 SetupIconFile=..\localshare_assets\localshare.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 ArchitecturesAllowed=x64
@@ -37,8 +45,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 
 [Files]
 Source: "..\dist\LocalShare.exe"; DestDir: "{app}"; Flags: ignoreversion
-; Bundled Microsoft Evergreen Standalone installer: extracted only when WebView2 is missing.
-Source: "prerequisites\{#WebViewStandalone}"; Flags: dontcopy
+; The selected Microsoft installer is extracted only when WebView2 is missing.
+Source: "prerequisites\{#WebViewInstaller}"; Flags: dontcopy
 
 [Icons]
 Name: "{autoprograms}\LocalShare"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
@@ -83,17 +91,17 @@ begin
   if WebView2Installed then
     Exit;
 
-  if not FileExists(ExpandConstant('{tmp}\{#WebViewStandalone}')) then
-    ExtractTemporaryFile('{#WebViewStandalone}');
+  if not FileExists(ExpandConstant('{tmp}\{#WebViewInstaller}')) then
+    ExtractTemporaryFile('{#WebViewInstaller}');
 
-  RuntimePath := ExpandConstant('{tmp}\{#WebViewStandalone}');
+  RuntimePath := ExpandConstant('{tmp}\{#WebViewInstaller}');
   if not FileExists(RuntimePath) then
   begin
-    Result := 'The bundled Microsoft WebView2 offline installer could not be extracted. Setup cannot continue.';
+    Result := 'The bundled Microsoft WebView2 installer could not be extracted. Setup cannot continue.';
     Exit;
   end;
 
-  WizardForm.StatusLabel.Caption := 'Installing Microsoft Edge WebView2 Runtime (offline prerequisite)...';
+  WizardForm.StatusLabel.Caption := 'Installing Microsoft Edge WebView2 Runtime...';
   if not Exec(RuntimePath, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
   begin
     Result := 'The Microsoft WebView2 Runtime installer could not be started. Setup cannot continue.';
@@ -104,5 +112,5 @@ begin
     NeedsRestart := True;
 
   if not WebView2Installed then
-    Result := 'Microsoft WebView2 Runtime installation failed or was not detected (exit code ' + IntToStr(ResultCode) + '). Restart Windows if requested, then run LocalShare Setup again.';
+    Result := 'Microsoft WebView2 Runtime installation failed or was not detected (exit code ' + IntToStr(ResultCode) + '). {#WebViewInstallHelp}';
 end;

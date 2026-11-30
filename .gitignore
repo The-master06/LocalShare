@@ -6,3 +6,4 @@ build/
 dist/
 *.spec
 installer/prerequisites/MicrosoftEdgeWebView2RuntimeInstallerX64.exe
+installer/prerequisites/MicrosoftEdgeWebView2Setup.exe

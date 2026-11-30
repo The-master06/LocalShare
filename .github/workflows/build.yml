@@ -22,16 +22,18 @@ jobs:
       - name: Install Inno Setup 7
         shell: powershell
         run: choco install innosetup --no-progress -y
-      - name: Build LocalShare-Setup.exe with offline WebView2
+      - name: Build offline and online Windows installers
         shell: powershell
         env:
           WEBVIEW2_STANDALONE_URL: ${{ vars.WEBVIEW2_STANDALONE_URL }}
-        run: .\build_windows_release.ps1 -WebView2StandaloneUrl "$env:WEBVIEW2_STANDALONE_URL" -SkipTests
-      - name: Upload Windows installer
+        run: .\build_windows_release.ps1 -WebView2StandaloneUrl "$env:WEBVIEW2_STANDALONE_URL" -BuildOnlineInstaller -SkipTests
+      - name: Upload Windows installers
         uses: actions/upload-artifact@v4
         with:
-          name: LocalShare-Windows-x64-Installer
-          path: dist/installer/LocalShare-Setup.exe
+          name: LocalShare-Windows-x64-Installers
+          path: |
+            dist/installer/LocalShare-Setup.exe
+            dist/installer/LocalShare-Setup-Online.exe
           if-no-files-found: error
 
   ubuntu-deb:
@@ -53,10 +55,15 @@ jobs:
         run: .venv/bin/python build_executable.py
       - name: Build Debian package
         run: bash ./build_linux_deb.sh
-      - uses: actions/upload-artifact@v4
+      - name: Stage stable Linux release asset
+        run: mv dist/localshare_1.0.0_amd64.deb LocalShare-Ubuntu-24.04-amd64.deb
+      - name: Upload Debian package and online installer
+        uses: actions/upload-artifact@v4
         with:
-          name: LocalShare-Ubuntu-24.04-Deb
-          path: dist/localshare_1.0.0_amd64.deb
+          name: LocalShare-Ubuntu-24.04-Installers
+          path: |
+            LocalShare-Ubuntu-24.04-amd64.deb
+            install_localshare_online.sh
           if-no-files-found: error
 
   publish-release:

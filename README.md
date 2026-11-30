@@ -35,9 +35,14 @@ For Windows and Ubuntu installer build instructions, see the [build guide](Local
 
 ## Downloads
 
-Tagged GitHub releases provide the Windows installer (`LocalShare-Setup.exe`) and the Ubuntu 24.04 x64 Debian package (`localshare_1.0.0_amd64.deb`). Install the `.deb` with your package manager; it declares GTK 3 and WebKit2GTK 4.1 as dependencies.
+Tagged GitHub releases provide:
 
-Maintainers can publish a release by pushing a version tag such as `v1.0.0`. The Windows offline installer requires the official Microsoft-signed WebView2 Evergreen Standalone x64 installer URL in the repository Actions variable `WEBVIEW2_STANDALONE_URL`.
+- **Windows offline:** [LocalShare-Setup.exe](https://github.com/The-master06/LocalShare/releases/latest/download/LocalShare-Setup.exe) bundles the signed WebView2 standalone runtime.
+- **Windows online:** [LocalShare-Setup-Online.exe](https://github.com/The-master06/LocalShare/releases/latest/download/LocalShare-Setup-Online.exe) uses Microsoft's signed bootstrapper and downloads WebView2 only if it is missing.
+- **Ubuntu 24.04 x64:** [Debian package](https://github.com/The-master06/LocalShare/releases/latest/download/LocalShare-Ubuntu-24.04-amd64.deb) declares GTK 3 and WebKit2GTK 4.1 dependencies.
+- **Ubuntu online install:** [install_localshare_online.sh](https://github.com/The-master06/LocalShare/releases/latest/download/install_localshare_online.sh) downloads the package and asks apt to install it with its dependencies.
+
+Maintainers can publish a release by pushing a version tag such as `v1.0.0`. The Windows workflow requires the official Microsoft-signed WebView2 Evergreen Standalone x64 installer URL in the repository Actions variable `WEBVIEW2_STANDALONE_URL`; it downloads and verifies the small bootstrapper separately for the online setup.
 
 ## Safe use
 
