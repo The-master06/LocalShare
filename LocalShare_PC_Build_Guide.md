@@ -59,6 +59,10 @@ neither installer depends on a fixed WebView2 folder. Test offline installation
 on a clean Windows x64 machine where WebView2 is absent before treating that
 path as verified.
 
+`dist\LocalShare.exe` is the raw PyInstaller test executable for local testing
+and packaging. It is not the recommended end-user download; distribute one of
+the two Setup installers instead.
+
 ### Common Windows build issues
 
 - **Python selector not found:** check `py -0p`; pass a version selector such

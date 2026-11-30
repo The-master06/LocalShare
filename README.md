@@ -49,3 +49,7 @@ Maintainers can publish a release by pushing a version tag such as `v1.0.0`. The
 LocalShare uses unencrypted HTTP. Use it only on a trusted local network, and share the session PIN only with intended guests. Stop sharing when you are finished; this invalidates guest sessions.
 
 The folder selected for sharing is available to guests for browsing and downloading. Files guests upload are stored separately in the receiving folder.
+
+## Contributing
+
+Suggestions, improvements, and code contributions are welcome. Bring your own touch to LocalShare and help it grow by sharing an idea or submitting a pull request.
