@@ -4,6 +4,8 @@ param(
     [string]$PythonVersion = "-3.14",
     [string]$InnoCompiler = "",
     [string]$WebView2StandaloneUrl = "",
+    [string]$WebView2BootstrapperUrl = "https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+    [switch]$BuildOnlineInstaller,
     [switch]$SkipTests
 )
 $ErrorActionPreference = "Stop"
@@ -11,8 +13,10 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 
 $RuntimeName = "MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+$BootstrapperName = "MicrosoftEdgeWebView2Setup.exe"
 $PrereqDir = Join-Path $Root "installer\prerequisites"
 $RuntimePath = Join-Path $PrereqDir $RuntimeName
+$BootstrapperPath = Join-Path $PrereqDir $BootstrapperName
 
 function Invoke-Checked([string]$Command, [string[]]$Arguments) {
     & $Command @Arguments
@@ -21,7 +25,7 @@ function Invoke-Checked([string]$Command, [string[]]$Arguments) {
 
 function Assert-MicrosoftSignature([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw "Required WebView2 Evergreen Standalone Installer not found: $Path"
+        throw "Required Microsoft WebView2 installer not found: $Path"
     }
     $signature = Get-AuthenticodeSignature -LiteralPath $Path
     if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
@@ -74,6 +78,13 @@ Then rerun this script. The build verifies Microsoft's Authenticode signature be
 "@
 }
 Assert-MicrosoftSignature $RuntimePath
+if ($BuildOnlineInstaller) {
+    if (-not (Test-Path -LiteralPath $BootstrapperPath)) {
+        Write-Host "Downloading Microsoft's WebView2 Evergreen Bootstrapper..."
+        Invoke-WebRequest -Uri $WebView2BootstrapperUrl -OutFile $BootstrapperPath
+    }
+    Assert-MicrosoftSignature $BootstrapperPath
+}
 
 $SelectedPythonText = & $PythonLauncher $PythonVersion -c "import sys; print('.'.join(map(str, sys.version_info[:2])))"
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($SelectedPythonText)) {
@@ -124,3 +135,12 @@ $setupSizeMB = [math]::Round((Get-Item $Setup).Length / 1MB, 1)
 Write-Host "SUCCESS: $Setup ($setupSizeMB MB)" -ForegroundColor Green
 Write-Host "The installer contains the signed WebView2 x64 Evergreen Standalone Installer and can install LocalShare without internet."
 Write-Host "After installation, Microsoft's Edge Update service manages Evergreen Runtime updates when internet is available."
+
+if ($BuildOnlineInstaller) {
+    Invoke-Checked $InnoCompiler @('/Qp','/DOnlineSetup=1', (Join-Path $Root 'installer\LocalShare.iss'))
+    $OnlineSetup = Join-Path $Root "dist\installer\LocalShare-Setup-Online.exe"
+    if (-not (Test-Path $OnlineSetup)) { throw "Inno Setup did not produce LocalShare-Setup-Online.exe." }
+    $onlineSizeMB = [math]::Round((Get-Item $OnlineSetup).Length / 1MB, 1)
+    Write-Host "SUCCESS: $OnlineSetup ($onlineSizeMB MB)" -ForegroundColor Green
+    Write-Host "The online installer uses Microsoft's signed WebView2 Bootstrapper and requires internet only if the runtime is missing."
+}
