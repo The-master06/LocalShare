@@ -14,7 +14,9 @@ LocalShare runs on the host computer and transfers files directly over the local
 
 ## Run from source
 
-Install Python 3.10 or later, then install the project dependencies:
+Install Python 3.10 or later, then install the project dependencies. The
+Windows release build uses Python 3.14; Ubuntu builds use the distribution's
+Python 3, which must also be 3.10 or later:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -28,6 +30,8 @@ python localshare.py --terminal
 ```
 
 On Linux, the desktop window requires GTK 3 and WebKit2GTK 4.1 system libraries. If the embedded window is unavailable, LocalShare can open the host panel in a browser.
+
+For Windows and Ubuntu installer build instructions, see the [build guide](LocalShare_PC_Build_Guide.md).
 
 ## Downloads
 
