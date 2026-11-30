@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           architecture: "x64"
       - name: Install Inno Setup 7
         shell: powershell
@@ -42,11 +42,11 @@ jobs:
       - name: Install GTK and WebKit development/runtime dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3.12 python3.12-venv python3-gi python3-gi-cairo \
+          sudo apt-get install -y python3 python3-venv python3-gi python3-gi-cairo \
             gcc pkg-config libcairo2-dev libgirepository1.0-dev gir1.2-gtk-3.0 gir1.2-webkit2-4.1
       - name: Create build environment and install Python dependencies
         run: |
-          python3.12 -m venv --system-site-packages .venv
+          python3 -m venv --system-site-packages .venv
           .venv/bin/python -m pip install --upgrade pip
           .venv/bin/python -m pip install -r requirements.txt pyinstaller
       - name: Build Linux executable

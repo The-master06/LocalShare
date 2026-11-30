@@ -22,6 +22,8 @@ ICON_BY_PLATFORM = {
 
 
 def main() -> int:
+    if sys.version_info < (3, 10):
+        raise SystemExit("Python 3.10 or later is required.")
     if not SOURCE.is_file():
         raise SystemExit(f"Cannot find {SOURCE.name} next to this script")
     try:

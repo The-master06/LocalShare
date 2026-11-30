@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$PythonLauncher = "py",
-    [string]$PythonVersion = "-3.12",
+    [string]$PythonVersion = "-3.14",
     [string]$InnoCompiler = "",
     [string]$WebView2StandaloneUrl = "",
     [switch]$SkipTests
@@ -75,10 +75,34 @@ Then rerun this script. The build verifies Microsoft's Authenticode signature be
 }
 Assert-MicrosoftSignature $RuntimePath
 
+$SelectedPythonText = & $PythonLauncher $PythonVersion -c "import sys; print('.'.join(map(str, sys.version_info[:2])))"
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($SelectedPythonText)) {
+    throw "Could not run Python selector '$PythonVersion' using '$PythonLauncher'."
+}
+try {
+    $SelectedPythonVersion = [version]$SelectedPythonText
+} catch {
+    throw "Could not parse Python version '$SelectedPythonText'."
+}
+if ($SelectedPythonVersion -lt [version]"3.10") {
+    throw "Python 3.10 or newer is required; selected Python is $SelectedPythonVersion."
+}
+
 if (-not (Test-Path ".\.venv\Scripts\python.exe")) {
     Invoke-Checked $PythonLauncher @($PythonVersion,'-m','venv','.venv')
 }
 $VenvPython = Join-Path $Root ".venv\Scripts\python.exe"
+$VenvPythonText = & $VenvPython -c "import sys; print('.'.join(map(str, sys.version_info[:2])))"
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($VenvPythonText)) {
+    throw "Could not determine the Python version in .venv."
+}
+if ([version]$VenvPythonText -lt [version]"3.10") {
+    throw "The existing .venv uses Python $VenvPythonText; Python 3.10 or newer is required. Remove .venv and rerun the build."
+}
+if ([version]$VenvPythonText -ne $SelectedPythonVersion) {
+    throw "The existing .venv uses Python $VenvPythonText, but '$PythonVersion' selects Python $SelectedPythonVersion. Remove .venv and rerun the build."
+}
+Write-Host "Using Python $VenvPythonText" -ForegroundColor Green
 Invoke-Checked $VenvPython @('-m','pip','install','--upgrade','pip')
 Invoke-Checked $VenvPython @('-m','pip','install','-r','requirements.txt','pyinstaller')
 
